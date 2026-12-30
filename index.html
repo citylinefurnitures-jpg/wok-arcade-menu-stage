@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wok Arcade — Creative Interactive Takeaway Menu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #F6EFE2;
+      --card: #FFFFFF;
+      --foreground: #161211;
+      --muted-foreground: #5C4F49;
+      --border: #161211;
+    }
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    /* Playful Chinatown zine / night-market graphic styling */
+    .poster-shadow {
+      box-shadow: 4px 4px 0px #161211;
+    }
+    .poster-shadow-sm {
+      box-shadow: 2px 2px 0px #161211;
+    }
+    .poster-shadow-red {
+      box-shadow: 4px 4px 0px #991B1B;
+    }
+    .poster-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px #161211;
+    }
+
+    /* Awning scallops */
+    .awning-stripes {
+      background: repeating-linear-gradient(
+        90deg,
+        #B91C1C 0px,
+        #B91C1C 28px,
+        #FFF8EB 28px,
+        #FFF8EB 56px
+      );
+    }
+
+    /* Lantern marquee blink */
+    @keyframes bulbPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .bulb { animation: bulbPulse 1.8s infinite ease-in-out; }
+    .bulb-delay { animation-delay: 0.9s; }
+
+    /* Swinging open sign */
+    @keyframes signSwing {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(4deg); }
+    }
+    .swing-sign {
+      transform-origin: top center;
+      animation: signSwing 3.4s ease-in-out infinite;
+    }
+
+    /* Rising steam */
+    @keyframes steamFloat {
+      0% { transform: translateY(4px) scale(0.9); opacity: 0; }
+      35% { opacity: 0.7; }
+      100% { transform: translateY(-22px) scale(1.15); opacity: 0; }
+    }
+    .steam-1 { animation: steamFloat 2.4s infinite ease-out; }
+    .steam-2 { animation: steamFloat 2.4s 0.8s infinite ease-out; }
+    .steam-3 { animation: steamFloat 2.4s 1.6s infinite ease-out; }
+
+    /* Marquee scroll */
+    @keyframes marqueeMove {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeMove 22s linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track {
+      animation-play-state: paused;
+    }
+
+    /* 3D Flip Dish Card */
+    .flip-scene { perspective: 1000px; }
+    .flip-card {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+    }
+
+    /* Wok Toss physics */
+    @keyframes panTilt {
+      0% { transform: rotate(0deg) translateY(0); }
+      30% { transform: rotate(-16deg) translateY(-6px); }
+      60% { transform: rotate(10deg) translateY(2px); }
+      100% { transform: rotate(0deg) translateY(0); }
+    }
+    .pan-tossing { animation: panTilt 0.42s ease-out; }
+
+    @keyframes foodJump {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      45% { transform: translate(var(--tx, 0px), var(--ty, -44px)) rotate(var(--rot, 160deg)); }
+      100% { transform: translate(0, 0) rotate(360deg); }
+    }
+    .food-jumping { animation: foodJump 0.52s cubic-bezier(0.2, 0.8, 0.4, 1); }
+
+    /* Fortune Cookie crack */
+    @keyframes cookieShake {
+      0%, 100% { transform: rotate(0); }
+      25% { transform: rotate(-9deg) scale(1.04); }
+      75% { transform: rotate(9deg) scale(1.04); }
+    }
+    .cookie-shake { animation: cookieShake 0.28s ease-in-out; }
+
+    /* Stamp slam */
+    @keyframes stampSlam {
+      0% { transform: scale(2.4) rotate(-18deg); opacity: 0; }
+      70% { transform: scale(0.92) rotate(-7deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-7deg); opacity: 1; }
+    }
+    .stamp-slam { animation: stampSlam 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* Dragon mode glow */
+    .dragon-glow {
+      box-shadow: 0 0 0 2px #DC2626, 0 0 22px rgba(220, 38, 38, 0.35);
+    }
+
+    /* Hide scrollbar cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Paper check texture */
+    .zine-paper {
+      background-color: #FFF8EB;
+      color: #161211;
+    }
+    .lacquer {
+      background-color: #B91C1C;
+      color: #FFF8EB;
+    }
+    .ink-card {
+      background-color: #161211;
+      color: #FFF8EB;
+    }
+    .gold-card {
+      background-color: #F59E0B;
+      color: #161211;
+    }
+    .jade-card {
+      background-color: #0F766E;
+      color: #FFF8EB;
+    }
+    .zigzag-edge {
+      height: 10px;
+      background-image: linear-gradient(135deg, #FFF8EB 50%, transparent 50%),
+                        linear-gradient(225deg, #FFF8EB 50%, transparent 50%);
+      background-size: 14px 10px;
+      background-repeat: repeat-x;
+    }
+
+    /* ---------- KUNG-FU MARKET INTRO ANIMATIONS ---------- */
+    @keyframes runRight {
+      0% { transform: translateX(-140px); }
+      100% { transform: translateX(1040px); }
+    }
+    @keyframes runLeft {
+      0% { transform: translateX(1040px) scaleX(-1); }
+      100% { transform: translateX(-140px) scaleX(-1); }
+    }
+    .chicken-sprint-r1 { animation: runRight 5.6s linear infinite; }
+    .chicken-sprint-r2 { animation: runRight 4.3s -2.1s linear infinite; }
+    .chicken-sprint-l1 { animation: runLeft 4.9s -1.2s linear infinite; }
+
+    @keyframes chickenBob {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50% { transform: translateY(-9px) rotate(4deg); }
+    }
+    .chicken-bob { animation: chickenBob 0.24s infinite ease-in-out; }
+
+    @keyframes wingFlap {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(28deg); }
+    }
+    .wing-flap { transform-origin: 24px 26px; animation: wingFlap 0.16s infinite ease-in-out; }
+
+    @keyframes legKick {
+      0%, 100% { transform: rotate(-28deg); }
+      50% { transform: rotate(28deg); }
+    }
+    .leg-a { transform-origin: 24px 38px; animation: legKick 0.16s infinite alternate ease-in-out; }
+    .leg-b { transform-origin: 31px 38px; animation: legKick 0.16s infinite alternate-reverse ease-in-out; }
+
+    @keyframes flameDance {
+      0%, 100% { transform: scaleY(1) scaleX(1); }
+      50% { transform: scaleY(1.22) scaleX(0.92); }
+    }
+    .flame-dance { transform-box: fill-box; transform-origin: center bottom; animation: flameDance 0.25s infinite ease-in-out; }
+
+    @keyframes vegLaunch {
+      0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+      20% { opacity: 1; }
+      55% { transform: translate(var(--vx, 0px), var(--vy, -95px)) rotate(200deg); opacity: 1; }
+      100% { transform: translate(calc(var(--vx, 0px) * 1.4), 10px) rotate(390deg); opacity: 0; }
+    }
+    .wok-veg-1 { animation: vegLaunch 1.7s infinite ease-out; }
+    .wok-veg-2 { animation: vegLaunch 1.7s 0.55s infinite ease-out; }
+    .wok-veg-3 { animation: vegLaunch 1.7s 1.1s infinite ease-out; }
+
+    @keyframes headbandFlutter {
+      0%, 100% { transform: rotate(-6deg) skewX(0deg); }
+      50% { transform: rotate(10deg) skewX(-8deg); }
+    }
+    .band-tail { transform-box: fill-box; transform-origin: right center; animation: headbandFlutter 0.35s infinite ease-in-out; }
+
+    @keyframes featherFloat {
+      0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+      25% { opacity: 0.9; }
+      100% { transform: translateY(-70px) translateX(26px) rotate(120deg); opacity: 0; }
+    }
+    .feather-1 { animation: featherFloat 2.8s infinite ease-out; }
+    .feather-2 { animation: featherFloat 3.1s 1.1s infinite ease-out; }
+
+    @keyframes comicBurst {
+      0% { transform: scale(0.4) rotate(-14deg); opacity: 0; }
+      30% { transform: scale(1.12) rotate(-6deg); opacity: 1; }
+      75% { transform: scale(1) rotate(-4deg); opacity: 1; }
+      100% { transform: scale(0.95) rotate(-4deg); opacity: 0; }
+    }
+    .comic-pop { transform-box: fill-box; transform-origin: center; animation: comicBurst 1.1s ease-out; }
+
+    /* Kung-Fu Chef Pose Transitions */
+    #chefHero { transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: 450px 380px; }
+    #chefArmL, #chefArmR, #chefLegL, #chefLegR, #chopsticksL, #chopsticksR {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pose-crane #chefHero { transform: translateY(-10px) rotate(-2deg); }
+    .pose-crane #chefArmL { transform: rotate(-55deg); }
+    .pose-crane #chefArmR { transform: rotate(52deg); }
+    .pose-crane #chefLegL { transform: rotate(-52deg) translateY(-18px); }
+    .pose-crane #chefLegR { transform: rotate(2deg); }
+
+    .pose-jab #chefHero { transform: translateX(18px) translateY(8px) rotate(7deg); }
+    .pose-jab #chefArmL { transform: rotate(-28deg); }
+    .pose-jab #chefArmR { transform: rotate(-78deg) translateX(10px); }
+    .pose-jab #chefLegL { transform: rotate(24deg); }
+    .pose-jab #chefLegR { transform: rotate(-20deg); }
+
+    .pose-kick #chefHero { transform: translateX(-14px) translateY(-16px) rotate(-10deg); }
+    .pose-kick #chefArmL { transform: rotate(-88deg); }
+    .pose-kick #chefArmR { transform: rotate(78deg); }
+    .pose-kick #chefLegL { transform: rotate(10deg); }
+    .pose-kick #chefLegR { transform: rotate(-92deg) translateY(-10px); }
+
+    .pose-spin #chefHero { transform: scale(1.08) rotate(360deg); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+    #introOverlay {
+      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #introOverlay.is-closed {
+      opacity: 0;
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <!-- FULLSCREEN KUNG-FU VEGETABLE MARKET INTRO SPLASH -->
+  <div id="introOverlay" class="fixed inset-0 z-50 ink-card flex flex-col items-center justify-center p-3 sm:p-6 overflow-hidden">
+    <!-- Top playful header strip -->
+    <div class="w-full max-w-4xl flex items-center justify-between gap-2 mb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="lacquer border-2 border-[#FFF8EB] px-2.5 py-0.5 rounded font-mono text-xs font-black tracking-widest uppercase">LIVE FROM THE MARKET</span>
+        <span class="hidden sm:inline text-xs font-mono text-[#FDE68A]">Tap the Kung-Fu Chef for bonus moves!</span>
+      </div>
+      <button id="skipIntroBtn" type="button" class="zine-paper poster-btn poster-shadow-sm border-2 border-[#161211] rounded-lg px-3 py-1.5 text-xs font-black uppercase cursor-pointer">
+        Skip →
+      </button>
+    </div>
+
+    <!-- Cartoon Theater Frame -->
+    <div class="w-full max-w-4xl border-4 border-[#F59E0B] rounded-2xl poster-shadow overflow-hidden bg-[#FCEBD2] relative">
+      <svg id="introStage" viewBox="0 0 900 470" class="w-full h-auto block select-none" role="img" aria-label="Funny chef doing kung fu with chopsticks in front of a sizzling wok while chickens run through a vegetable market">
+        <!-- Sky / warm market morning -->
+        <defs>
+          <linearGradient id="marketSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="65%" stop-color="#FEF3C7"/>
+            <stop offset="100%" stop-color="#FDBA74"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="900" height="470" fill="url(#marketSky)"/>
+
+        <!-- Hanging String Lanterns -->
+        <path d="M0 44 Q225 90 450 48 T900 44" fill="none" stroke="#161211" stroke-width="2.5"/>
+        <g>
+          <ellipse cx="110" cy="66" rx="18" ry="14" fill="#DC2626" stroke="#161211" stroke-width="2.5"/>
+          <rect x="103" y="50" width="14" height="5" fill="#F59E0B" stroke="#161211" stroke-width="1.5"/>
+          <ellipse cx="265" cy="70" rx="16" ry="13" fill="#F59E0B" stroke="#161211" stroke-width="2.5"/>
+          <rect x="259" y="55" width="12" height="4" fill="#B91C1C" stroke="#161211" stroke-width="1.5"/>
+          <ellipse cx="635" cy="66" rx="16" ry="13" fill="#DC2626" stroke="#161211" stroke-width="2.5"/>
+          <rect x="629" y="51" width="12" height="4" fill="#F59E0B" stroke="#161211" stroke-width="1.5"/>
+          <ellipse cx="790" cy="62" rx="18" ry="14" fill="#F59E0B" stroke="#161211" stroke-width="2.5"/>
+          <rect x="783" y="46" width="14" height="5" fill="#B91C1C" stroke="#161211" stroke-width="1.5"/>
+        </g>
+
+        <!-- VEGETABLE MARKET STALL — LEFT -->
+        <g>
+          <!-- Awning poles -->
+          <rect x="26" y="135" width="8" height="225" fill="#78350F" stroke="#161211" stroke-width="2"/>
+          <rect x="252" y="135" width="8" height="225" fill="#78350F" stroke="#161211" stroke-width="2"/>
+          <!-- Back board -->
+          <rect x="30" y="160" width="225" height="190" fill="#FEF3C7" stroke="#161211" stroke-width="2.5"/>
+          <!-- Awning stripes -->
+          <path d="M12 135 L276 135 L264 176 L24 176 Z" fill="#16A34A" stroke="#161211" stroke-width="2.5"/>
+          <path d="M44 135 L78 135 L72 176 L46 176 Z" fill="#FFF8EB"/>
+          <path d="M112 135 L146 135 L142 176 L112 176 Z" fill="#FFF8EB"/>
+          <path d="M180 135 L214 135 L210 176 L180 176 Z" fill="#FFF8EB"/>
+          <!-- Hanging Garlic Braids & Chilies -->
+          <g fill="#FFF8EB" stroke="#161211" stroke-width="2">
+            <circle cx="62" cy="192" r="8"/><circle cx="62" cy="206" r="8"/><circle cx="62" cy="220" r="7"/>
+          </g>
+          <g fill="#DC2626" stroke="#161211" stroke-width="1.8">
+            <path d="M98 184 Q92 204 98 220 Q105 204 98 184 Z"/>
+            <path d="M116 184 Q110 202 116 218 Q123 202 116 184 Z"/>
+            <path d="M134 184 Q128 206 134 222 Q141 206 134 184 Z"/>
+          </g>
+          <!-- Signboard -->
+          <rect x="150" y="186" width="96" height="28" rx="4" fill="#FFF8EB" stroke="#161211" stroke-width="2.5"/>
+          <text x="198" y="205" text-anchor="middle" font-family="monospace" font-size="13" font-weight="900" fill="#15803D">FRESH VEG</text>
+          <!-- Crates of Veggies -->
+          <rect x="36" y="268" width="214" height="82" fill="#B45309" stroke="#161211" stroke-width="2.5"/>
+          <line x1="36" y1="298" x2="250" y2="298" stroke="#161211" stroke-width="2"/>
+          <line x1="108" y1="268" x2="108" y2="350" stroke="#161211" stroke-width="2"/>
+          <line x1="178" y1="268" x2="178" y2="350" stroke="#161211" stroke-width="2"/>
+          <!-- Cabbages -->
+          <circle cx="58" cy="264" r="16" fill="#22C55E" stroke="#161211" stroke-width="2.2"/>
+          <circle cx="84" cy="262" r="17" fill="#4ADE80" stroke="#161211" stroke-width="2.2"/>
+          <!-- Carrots -->
+          <polygon points="118,270 132,238 140,270" fill="#F97316" stroke="#161211" stroke-width="2"/>
+          <polygon points="136,270 154,234 158,270" fill="#EA580C" stroke="#161211" stroke-width="2"/>
+          <polygon points="154,270 168,242 174,270" fill="#FB923C" stroke="#161211" stroke-width="2"/>
+          <!-- Purple Eggplants -->
+          <ellipse cx="198" cy="260" rx="12" ry="19" transform="rotate(-14 198 260)" fill="#7E22CE" stroke="#161211" stroke-width="2"/>
+          <ellipse cx="222" cy="258" rx="12" ry="19" transform="rotate(14 222 258)" fill="#9333EA" stroke="#161211" stroke-width="2"/>
+        </g>
+
+        <!-- VEGETABLE MARKET STALL — RIGHT -->
+        <g>
+          <rect x="642" y="135" width="8" height="225" fill="#78350F" stroke="#161211" stroke-width="2"/>
+          <rect x="868" y="135" width="8" height="225" fill="#78350F" stroke="#161211" stroke-width="2"/>
+          <rect x="646" y="160" width="225" height="190" fill="#FEF3C7" stroke="#161211" stroke-width="2.5"/>
+          <path d="M628 135 L892 135 L880 176 L640 176 Z" fill="#B91C1C" stroke="#161211" stroke-width="2.5"/>
+          <path d="M660 135 L694 135 L688 176 L662 176 Z" fill="#FDE68A"/>
+          <path d="M728 135 L762 135 L758 176 L728 176 Z" fill="#FDE68A"/>
+          <path d="M796 135 L830 135 L826 176 L796 176 Z" fill="#FDE68A"/>
+          <!-- Signboard -->
+          <rect x="668" y="186" width="124" height="28" rx="4" fill="#FFF8EB" stroke="#161211" stroke-width="2.5"/>
+          <text x="730" y="205" text-anchor="middle" font-family="monospace" font-size="13" font-weight="900" fill="#B91C1C">CHILLI BAZAAR</text>
+          <!-- Crates -->
+          <rect x="652" y="268" width="214" height="82" fill="#92400E" stroke="#161211" stroke-width="2.5"/>
+          <line x1="652" y1="298" x2="866" y2="298" stroke="#161211" stroke-width="2"/>
+          <line x1="726" y1="268" x2="726" y2="350" stroke="#161211" stroke-width="2"/>
+          <line x1="794" y1="268" x2="794" y2="350" stroke="#161211" stroke-width="2"/>
+          <!-- Tomatoes & Peppers -->
+          <circle cx="674" cy="264" r="14" fill="#EF4444" stroke="#161211" stroke-width="2"/>
+          <circle cx="702" cy="262" r="14" fill="#DC2626" stroke="#161211" stroke-width="2"/>
+          <!-- Bok Choy -->
+          <ellipse cx="748" cy="256" rx="13" ry="20" fill="#86EFAC" stroke="#161211" stroke-width="2"/>
+          <ellipse cx="772" cy="256" rx="13" ry="20" fill="#22C55E" stroke="#161211" stroke-width="2"/>
+          <!-- Yellow Bell Peppers & Onions -->
+          <circle cx="818" cy="262" r="15" fill="#FACC15" stroke="#161211" stroke-width="2"/>
+          <circle cx="846" cy="264" r="14" fill="#F59E0B" stroke="#161211" stroke-width="2"/>
+        </g>
+
+        <!-- Street Ground -->
+        <rect x="0" y="346" width="900" height="124" fill="#78716C" stroke="#161211" stroke-width="3"/>
+        <path d="M0 378 L900 378" stroke="#57534E" stroke-width="2" stroke-dasharray="18 14"/>
+        <path d="M0 420 L900 420" stroke="#57534E" stroke-width="2" stroke-dasharray="14 20"/>
+
+        <!-- GIANT BLAZING WOK STATION (Behind the Chef!) -->
+        <g id="bgGiantWok">
+          <!-- Cart base -->
+          <rect x="330" y="294" width="240" height="58" rx="6" fill="#44403C" stroke="#161211" stroke-width="3"/>
+          <!-- Roaring Flames -->
+          <g class="flame-dance">
+            <path d="M366 294 Q380 250 398 294 Q420 232 444 294 Q468 240 486 294 Q504 252 522 294 Z" fill="#F97316" stroke="#161211" stroke-width="2"/>
+            <path d="M388 294 Q412 258 434 294 Q456 254 478 294 Q492 266 504 294 Z" fill="#FDE047"/>
+          </g>
+          <!-- Giant Wok Bowl -->
+          <path d="M300 226 Q315 292 450 292 Q585 292 600 226 Z" fill="#1C1917" stroke="#161211" stroke-width="4"/>
+          <ellipse cx="450" cy="226" rx="150" ry="18" fill="#292524" stroke="#161211" stroke-width="3"/>
+          <!-- Handles -->
+          <path d="M600 228 L658 206" stroke="#161211" stroke-width="14" stroke-linecap="round"/>
+          <path d="M600 228 L658 206" stroke="#B91C1C" stroke-width="7" stroke-linecap="round"/>
+          <!-- Steam Clouds -->
+          <g opacity="0.72">
+            <circle class="steam-1" cx="385" cy="195" r="24" fill="#FFF8EB"/>
+            <circle class="steam-2" cx="455" cy="175" r="30" fill="#FFF8EB"/>
+            <circle class="steam-3" cx="525" cy="195" r="22" fill="#FFF8EB"/>
+          </g>
+          <!-- Flying Wok Veggies -->
+          <g class="wok-veg-1" style="--vx:-68px;--vy:-108px;">
+            <circle cx="420" cy="218" r="10" fill="#F97316" stroke="#161211" stroke-width="2"/>
+          </g>
+          <g class="wok-veg-2" style="--vx:12px;--vy:-124px;">
+            <path d="M446 220 C446 202 464 202 464 220 Z" fill="#22C55E" stroke="#161211" stroke-width="2"/>
+          </g>
+          <g class="wok-veg-3" style="--vx:74px;--vy:-102px;">
+            <path d="M482 222 Q492 204 504 220" fill="none" stroke="#DC2626" stroke-width="7" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- BACK-LANE RUNNING CHICKEN (behind chef) -->
+        <g class="chicken-sprint-l1">
+          <g transform="translate(0, 314)">
+            <g class="chicken-bob">
+              <ellipse cx="26" cy="26" rx="18" ry="13" fill="#FFF8EB" stroke="#161211" stroke-width="2.5"/>
+              <path d="M12 22 L2 14 L8 28 Z" fill="#FFF8EB" stroke="#161211" stroke-width="2"/>
+              <circle cx="40" cy="16" r="9" fill="#FFF8EB" stroke="#161211" stroke-width="2.5"/>
+              <path d="M36 8 Q40 0 44 7 Q48 1 50 9" fill="#DC2626" stroke="#161211" stroke-width="1.5"/>
+              <polygon points="48,14 58,17 48,20" fill="#F59E0B" stroke="#161211" stroke-width="1.8"/>
+              <circle cx="42" cy="14" r="2.2" fill="#161211"/>
+              <ellipse class="wing-flap" cx="24" cy="26" rx="9" ry="5" fill="#FDE68A" stroke="#161211" stroke-width="2"/>
+              <line class="leg-a" x1="24" y1="38" x2="22" y2="48" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+              <line class="leg-b" x1="31" y1="38" x2="34" y2="48" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+              <rect x="34" y="-12" width="54" height="18" rx="6" fill="#FFF8EB" stroke="#161211" stroke-width="2"/>
+              <text x="61" y="1" text-anchor="middle" font-family="monospace" font-size="12" font-weight="900" fill="#B91C1C">BRAWK!</text>
+            </g>
+          </g>
+        </g>
+
+        <!-- Flying Feathers -->
+        <ellipse class="feather-1" cx="290" cy="340" rx="8" ry="3.5" fill="#FFF8EB" stroke="#161211" stroke-width="1.5"/>
+        <ellipse class="feather-2" cx="610" cy="355" rx="7" ry="3" fill="#FDE68A" stroke="#161211" stroke-width="1.5"/>
+
+        <!-- CENTER STAGE: FUNNY KUNG-FU CHOPSTICK CHEF -->
+        <g id="chefWrapper" class="pose-crane cursor-pointer">
+          <g id="chefHero">
+            <!-- Ground shadow -->
+            <ellipse cx="450" cy="404" rx="54" ry="11" fill="#161211" opacity="0.28"/>
+
+            <!-- Left Leg -->
+            <g id="chefLegL" style="transform-origin: 432px 330px;">
+              <rect x="422" y="330" width="22" height="58" rx="9" fill="#161211" stroke="#161211" stroke-width="2.5"/>
+              <ellipse cx="426" cy="390" rx="16" ry="8" fill="#B91C1C" stroke="#161211" stroke-width="2.5"/>
+            </g>
+
+            <!-- Right Leg -->
+            <g id="chefLegR" style="transform-origin: 468px 330px;">
+              <rect x="456" y="330" width="22" height="58" rx="9" fill="#161211" stroke="#161211" stroke-width="2.5"/>
+              <ellipse cx="474" cy="390" rx="16" ry="8" fill="#B91C1C" stroke="#161211" stroke-width="2.5"/>
+            </g>
+
+            <!-- Left Arm + GIANT CHOPSTICK -->
+            <g id="chefArmL" style="transform-origin: 416px 264px;">
+              <rect x="364" y="254" width="54" height="22" rx="10" fill="#FFF8EB" stroke="#161211" stroke-width="2.8"/>
+              <circle cx="362" cy="265" r="11" fill="#FDBA74" stroke="#161211" stroke-width="2.5"/>
+              <!-- Crossed Giant Chopsticks! -->
+              <line x1="358" y1="262" x2="292" y2="196" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+              <line x1="358" y1="262" x2="292" y2="196" stroke="#161211" stroke-width="2"/>
+              <line x1="358" y1="266" x2="306" y2="180" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+            </g>
+
+            <!-- Right Arm + GIANT CHOPSTICK -->
+            <g id="chefArmR" style="transform-origin: 484px 264px;">
+              <rect x="482" y="254" width="54" height="22" rx="10" fill="#FFF8EB" stroke="#161211" stroke-width="2.8"/>
+              <circle cx="538" cy="265" r="11" fill="#FDBA74" stroke="#161211" stroke-width="2.5"/>
+              <line x1="542" y1="262" x2="608" y2="196" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+              <line x1="542" y1="266" x2="594" y2="180" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+            </g>
+
+            <!-- Torso / Kung-Fu Chef Tunic -->
+            <rect x="408" y="246" width="84" height="92" rx="18" fill="#FFF8EB" stroke="#161211" stroke-width="3.2"/>
+            <!-- Diagonal Kung-Fu Collar -->
+            <path d="M430 246 L466 300" stroke="#B91C1C" stroke-width="5"/>
+            <line x1="454" y1="268" x2="464" y2="268" stroke="#161211" stroke-width="3"/>
+            <line x1="458" y1="282" x2="468" y2="282" stroke="#161211" stroke-width="3"/>
+            <!-- Red Martial Arts Belt -->
+            <rect x="406" y="308" width="88" height="14" rx="4" fill="#DC2626" stroke="#161211" stroke-width="2.5"/>
+            <rect x="438" y="310" width="24" height="28" rx="4" fill="#B91C1C" stroke="#161211" stroke-width="2.2"/>
+            <text x="450" y="328" text-anchor="middle" font-family="monospace" font-size="12" font-weight="900" fill="#FDE68A">FU</text>
+
+            <!-- Head -->
+            <g>
+              <!-- Ears -->
+              <circle cx="408" cy="210" r="10" fill="#FDBA74" stroke="#161211" stroke-width="2.5"/>
+              <circle cx="492" cy="210" r="10" fill="#FDBA74" stroke="#161211" stroke-width="2.5"/>
+              <!-- Face -->
+              <circle cx="450" cy="208" r="42" fill="#FDBA74" stroke="#161211" stroke-width="3"/>
+              <!-- Fluttering Red Headband Tails -->
+              <g class="band-tail">
+                <path d="M412 184 Q380 174 360 190 Q382 194 410 192 Z" fill="#DC2626" stroke="#161211" stroke-width="2"/>
+                <path d="M412 188 Q386 196 368 214 Q392 208 412 195 Z" fill="#B91C1C" stroke="#161211" stroke-width="2"/>
+              </g>
+              <!-- Headband -->
+              <rect x="408" y="180" width="84" height="14" rx="4" fill="#DC2626" stroke="#161211" stroke-width="2.5"/>
+              <!-- Crooked Goofy Chef Hat -->
+              <g transform="rotate(-7 450 175)">
+                <rect x="420" y="148" width="60" height="32" rx="6" fill="#FFF8EB" stroke="#161211" stroke-width="2.8"/>
+                <circle cx="432" cy="144" r="16" fill="#FFF8EB" stroke="#161211" stroke-width="2.8"/>
+                <circle cx="450" cy="138" r="19" fill="#FFF8EB" stroke="#161211" stroke-width="2.8"/>
+                <circle cx="470" cy="144" r="16" fill="#FFF8EB" stroke="#161211" stroke-width="2.8"/>
+              </g>
+              <!-- Fierce Goofy Eyebrows -->
+              <path d="M424 198 L442 206" stroke="#161211" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M476 198 L458 206" stroke="#161211" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- Googly Determined Eyes -->
+              <circle cx="434" cy="212" r="8" fill="#FFF8EB" stroke="#161211" stroke-width="2.2"/>
+              <circle cx="436" cy="212" r="3.5" fill="#161211"/>
+              <circle cx="466" cy="212" r="8" fill="#FFF8EB" stroke="#161211" stroke-width="2.2"/>
+              <circle cx="468" cy="212" r="3.5" fill="#161211"/>
+              <!-- Funny Mustache -->
+              <path d="M450 226 Q436 220 426 232 Q438 232 450 228 Q462 232 474 232 Q464 220 450 226 Z" fill="#161211"/>
+              <!-- Battle-Cry Open Mouth -->
+              <ellipse cx="450" cy="236" rx="11" ry="7" fill="#7F1D1D" stroke="#161211" stroke-width="2"/>
+              <path d="M443 238 Q450 242 457 238" stroke="#F87171" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <!-- Rosy cheeks -->
+              <circle cx="422" cy="224" r="5" fill="#F87171" opacity="0.6"/>
+              <circle cx="478" cy="224" r="5" fill="#F87171" opacity="0.6"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- Comic Martial Arts Callout Burst -->
+        <g transform="translate(610, 128)">
+          <g id="comicCallout">
+            <polygon points="0,-36 15,-14 40,-22 25,0 46,18 19,17 14,42 -2,20 -28,36 -21,10 -46,0 -19,-10 -26,-34 -4,-16" fill="#FDE047" stroke="#161211" stroke-width="3"/>
+            <text id="comicText" x="0" y="6" text-anchor="middle" font-family="monospace" font-size="14" font-weight="900" fill="#B91C1C">HI-YAH!</text>
+          </g>
+        </g>
+
+        <!-- FOREGROUND PANICKED CHICKENS SPRINTING -->
+        <g class="chicken-sprint-r1">
+          <g transform="translate(0, 382)">
+            <g class="chicken-bob">
+              <ellipse cx="26" cy="26" rx="19" ry="13" fill="#FFF8EB" stroke="#161211" stroke-width="2.5"/>
+              <path d="M10 22 L0 14 L7 28 Z" fill="#FFF8EB" stroke="#161211" stroke-width="2"/>
+              <circle cx="41" cy="16" r="9.5" fill="#FFF8EB" stroke="#161211" stroke-width="2.5"/>
+              <path d="M36 8 Q41 -1 45 7 Q49 1 51 9" fill="#DC2626" stroke="#161211" stroke-width="1.6"/>
+              <polygon points="49,14 59,17 49,20" fill="#F59E0B" stroke="#161211" stroke-width="1.8"/>
+              <circle cx="43" cy="14" r="2.2" fill="#161211"/>
+              <ellipse class="wing-flap" cx="24" cy="26" rx="10" ry="5.5" fill="#FDE68A" stroke="#161211" stroke-width="2"/>
+              <line class="leg-a" x1="23" y1="38" x2="21" y2="50" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round"/>
+              <line class="leg-b" x1="31" y1="38" x2="34" y2="50" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round"/>
+            </g>
+          </g>
+        </g>
+
+        <g class="chicken-sprint-r2">
+          <g transform="translate(0, 408) scale(0.85)">
+            <g class="chicken-bob">
+              <ellipse cx="26" cy="26" rx="19" ry="13" fill="#FDE68A" stroke="#161211" stroke-width="2.5"/>
+              <path d="M10 22 L0 14 L7 28 Z" fill="#FDE68A" stroke="#161211" stroke-width="2"/>
+              <circle cx="41" cy="16" r="9.5" fill="#FDE68A" stroke="#161211" stroke-width="2.5"/>
+              <path d="M36 8 Q41 -1 45 7 Q49 1 51 9" fill="#DC2626" stroke="#161211" stroke-width="1.6"/>
+              <polygon points="49,14 59,17 49,20" fill="#F97316" stroke="#161211" stroke-width="1.8"/>
+              <circle cx="43" cy="14" r="2.2" fill="#161211"/>
+              <ellipse class="wing-flap" cx="24" cy="26" rx="10" ry="5.5" fill="#FFF8EB" stroke="#161211" stroke-width="2"/>
+              <line class="leg-a" x1="23" y1="38" x2="21" y2="50" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round"/>
+              <line class="leg-b" x1="31" y1="38" x2="34" y2="50" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round"/>
+              <rect x="26" y="-12" width="52" height="18" rx="6" fill="#FFF8EB" stroke="#161211" stroke-width="2"/>
+              <text x="52" y="1" text-anchor="middle" font-family="monospace" font-size="12" font-weight="900" fill="#161211">RUN!!</text>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Bottom Big CTA -->
+    <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+      <button id="enterMenuBtn" type="button" class="gold-card poster-btn poster-shadow border-2 border-[#161211] rounded-xl px-6 py-3 text-sm sm:text-base font-black uppercase tracking-wider cursor-pointer hover:brightness-105">
+        🥢 Enter the Noodle Riot →
+      </button>
+    </div>
+    <p class="mt-2 text-xs font-mono text-[#FDE68A]/80 text-center">No chickens were fried during this intro.</p>
+  </div>
+
+  <!-- AWNING + MARQUEE TOPPER -->
+  <div class="w-full h-5 awning-stripes border-b-2 border-[#161211]"></div>
+  <div class="marquee-wrap overflow-hidden ink-card border-b-2 border-[#161211] py-1.5">
+    <div id="marqueeTrack" class="marquee-track text-xs font-black tracking-[0.18em] uppercase font-mono">
+      <span class="px-5 text-[#F59E0B]">★ LOUD WOKS · LATE NIGHTS</span>
+      <span class="px-5">NO FORKS NEEDED</span>
+      <span class="px-5 text-[#FDE68A]">★ CRACK THE COOKIE FOR A SECRET DISH</span>
+      <span class="px-5">EXTRA CRISPY GUARANTEED</span>
+      <span class="px-5 text-[#F59E0B]">★ TOSS THE WOK 5× TO UNLOCK HEAT MODE</span>
+      <span class="px-5">FLIP ANY CARD FOR CHEF'S LORE</span>
+      <span class="px-5 text-[#F59E0B]">★ LOUD WOKS · LATE NIGHTS</span>
+      <span class="px-5">NO FORKS NEEDED</span>
+      <span class="px-5 text-[#FDE68A]">★ CRACK THE COOKIE FOR A SECRET DISH</span>
+      <span class="px-5">EXTRA CRISPY GUARANTEED</span>
+      <span class="px-5 text-[#F59E0B]">★ TOSS THE WOK 5× TO UNLOCK HEAT MODE</span>
+      <span class="px-5">FLIP ANY CARD FOR CHEF'S LORE</span>
+    </div>
+  </div>
+
+  <!-- HERO SIGNBOARD -->
+  <header class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-4">
+    <div class="lacquer border-2 border-[#161211] rounded-2xl poster-shadow p-4 sm:p-6 relative overflow-hidden">
+      <!-- Lantern bulbs row -->
+      <div class="absolute top-2 left-4 right-4 flex justify-between pointer-events-none" aria-hidden="true">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#FDE68A] border border-[#161211] bulb"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B] border border-[#161211] bulb bulb-delay"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-[#FDE68A] border border-[#161211] bulb"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B] border border-[#161211] bulb bulb-delay"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-[#FDE68A] border border-[#161211] bulb"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B] border border-[#161211] bulb bulb-delay"></span>
+      </div>
+
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 pt-3">
+        <!-- Left Title & Swinging Sign -->
+        <div class="flex items-start gap-4 min-w-0">
+          <!-- Swinging Neon-ish OPEN Badge -->
+          <div class="shrink-0 hidden sm:flex flex-col items-center">
+            <div class="w-0.5 h-4 bg-[#FFF8EB]/70"></div>
+            <div class="swing-sign gold-card border-2 border-[#161211] poster-shadow-sm rounded-lg px-2.5 py-2 text-center leading-none">
+              <div class="text-xs font-mono font-black tracking-widest">WOK</div>
+              <div class="text-lg font-black tracking-tight mt-0.5">ON</div>
+              <div class="text-xs font-mono font-bold mt-0.5 text-[#991B1B]">● LIVE</div>
+            </div>
+          </div>
+
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span class="zine-paper text-xs font-mono font-black px-2 py-0.5 rounded border border-[#161211] -rotate-2">EST. TONIGHT</span>
+              <span class="jade-card text-xs font-mono font-black px-2 py-0.5 rounded border border-[#161211] rotate-1">ISSUE #01 ZINE</span>
+            </div>
+            <h1
+              id="shopName"
+              contenteditable="true"
+              spellcheck="false"
+              title="Click to rename the shop"
+              class="text-3xl sm:text-5xl font-black uppercase tracking-tight leading-none outline-none focus:bg-[#FFF8EB]/15 rounded px-1 -mx-1"
+            >NOODLE RIOT</h1>
+            <p
+              id="chefLine"
+              class="text-xs sm:text-sm text-[#FDE68A] font-semibold mt-2 max-w-lg"
+            >High-flame street takeaway. Tap around — crank the heat dial, flip any slip for lore, toss the wok &amp; crack your cookie.</p>
+          </div>
+        </div>
+
+        <!-- Right Quick Controls -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="replayIntroBtn" type="button" class="lacquer poster-btn poster-shadow-sm border-2 border-[#FFF8EB] rounded-lg px-3 py-2 text-xs font-black uppercase cursor-pointer">
+            🎬 Replay Intro
+          </button>
+          <button id="sfxBtn" type="button" class="zine-paper poster-btn poster-shadow-sm border-2 border-[#161211] rounded-lg px-3 py-2 text-xs font-black uppercase cursor-pointer">
+            🔊 SFX: ON
+          </button>
+          <select id="currencySelect" aria-label="Currency" class="zine-paper poster-shadow-sm border-2 border-[#161211] rounded-lg px-2.5 py-2 text-xs font-mono font-black cursor-pointer">
+            <option value="£">£ GBP</option>
+            <option value="₹">₹ INR</option>
+            <option value="$">$ USD</option>
+            <option value="€">€ EUR</option>
+          </select>
+          <button id="jsonSwapBtn" type="button" class="gold-card poster-btn poster-shadow-sm border-2 border-[#161211] rounded-lg px-3 py-2 text-xs font-black uppercase cursor-pointer">
+            ✎ Swap Dishes
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pb-14 space-y-6">
+    <!-- INTERACTIVE ARCADE TRIO: HEAT DIAL + WOK TOSS GAME + FORTUNE COOKIE -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- 1. DRAGON BREATH HEAT DIAL -->
+      <div id="heatPanel" class="bg-[var(--card)] border-2 border-[#161211] rounded-2xl poster-shadow p-4 flex flex-col justify-between gap-3 transition">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-xs font-black uppercase px-2 py-0.5 rounded lacquer border border-[#161211]">01 · HEAT DIAL</span>
+          <span id="heatEmoji" class="text-xl leading-none">😌</span>
+        </div>
+        <div>
+          <div id="heatTitle" class="text-lg font-black uppercase tracking-tight">Mild &amp; Cozy</div>
+          <p id="heatDesc" class="text-xs text-[var(--muted-foreground)] mt-0.5">Crank it up to change the chef's attitude &amp; spot fiery dishes.</p>
+        </div>
+        <div class="space-y-2">
+          <input id="heatSlider" type="range" min="0" max="100" value="25" class="w-full accent-[#B91C1C] cursor-pointer" aria-label="Menu heat intensity" />
+          <div class="flex justify-between text-xs font-mono font-bold text-[var(--muted-foreground)]">
+            <span>Grandma</span>
+            <span>Tingly</span>
+            <span>Dragon!</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. PLAYABLE WOK TOSS MINI-GAME -->
+      <div class="gold-card border-2 border-[#161211] rounded-2xl poster-shadow p-4 flex flex-col justify-between gap-2 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="zine-paper font-mono text-xs font-black uppercase px-2 py-0.5 rounded border border-[#161211]">02 · TOSS IT!</span>
+          <span id="tossBadge" class="font-mono text-xs font-black">0 / 5 tosses</span>
+        </div>
+
+        <button id="wokTossBtn" type="button" class="w-full flex flex-col items-center justify-center py-1 cursor-pointer focus:outline-none group" aria-label="Tap to toss the wok">
+          <svg viewBox="0 0 220 110" class="w-48 h-24 overflow-visible">
+            <!-- Steam -->
+            <path d="M88 38 Q82 26 90 14" stroke="#B91C1C" stroke-width="3" fill="none" stroke-linecap="round" class="steam-1"/>
+            <path d="M110 34 Q104 22 112 10" stroke="#161211" stroke-width="3" fill="none" stroke-linecap="round" class="steam-2"/>
+            <path d="M132 38 Q126 26 134 14" stroke="#B91C1C" stroke-width="3" fill="none" stroke-linecap="round" class="steam-3"/>
+            <!-- Jumping ingredients -->
+            <g id="wokFood">
+              <circle class="wok-bit" cx="85" cy="54" r="7" fill="#DC2626" stroke="#161211" stroke-width="2" style="--tx:-22px;--ty:-46px;--rot:-180deg"/>
+              <rect class="wok-bit" x="102" y="45" width="14" height="10" rx="3" fill="#FFF8EB" stroke="#161211" stroke-width="2" style="--tx:6px;--ty:-54px;--rot:210deg"/>
+              <circle class="wok-bit" cx="128" cy="52" r="6" fill="#0F766E" stroke="#161211" stroke-width="2" style="--tx:24px;--ty:-42px;--rot:160deg"/>
+              <path class="wok-bit" d="M72 56 Q80 46 92 56" fill="none" stroke="#161211" stroke-width="3" stroke-linecap="round" style="--tx:-10px;--ty:-36px;--rot:140deg"/>
+              <path class="wok-bit" d="M115 58 Q125 48 136 58" fill="none" stroke="#161211" stroke-width="3" stroke-linecap="round" style="--tx:16px;--ty:-40px;--rot:-150deg"/>
+            </g>
+            <!-- Pan + Handle -->
+            <g id="wokPan" style="transform-origin: 110px 68px;">
+              <path d="M52 60 Q58 96 110 96 Q162 96 168 60 Z" fill="#161211" stroke="#161211" stroke-width="3"/>
+              <path d="M62 66 Q72 86 110 86" fill="none" stroke="#FFF8EB" stroke-width="2" opacity="0.28" stroke-linecap="round"/>
+              <path d="M164 64 L208 46" stroke="#161211" stroke-width="10" stroke-linecap="round"/>
+              <path d="M164 64 L208 46" stroke="#B91C1C" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <span id="tossHint" class="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full zine-paper border-2 border-[#161211] poster-shadow-sm group-hover:scale-105 transition">
+            Tap to Toss the Wok!
+          </span>
+        </button>
+      </div>
+
+      <!-- 3. CRACKABLE FORTUNE COOKIE -->
+      <div class="jade-card border-2 border-[#161211] rounded-2xl poster-shadow p-4 flex flex-col justify-between gap-2 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="zine-paper font-mono text-xs font-black uppercase px-2 py-0.5 rounded border border-[#161211]">03 · FORTUNE</span>
+          <span id="cookieStatus" class="font-mono text-xs font-black text-[#FDE68A]">Tap 3× to crack</span>
+        </div>
+
+        <button id="cookieBtn" type="button" class="w-full flex flex-col items-center justify-center py-1 cursor-pointer focus:outline-none">
+          <svg id="cookieSvg" viewBox="0 0 180 100" class="w-44 h-24">
+            <!-- Cracked slip inside (hidden until cracked) -->
+            <g id="fortuneSlip" opacity="0" style="transition: opacity 0.35s ease, transform 0.35s ease; transform: translateY(10px);">
+              <rect x="44" y="28" width="92" height="32" rx="3" fill="#FFF8EB" stroke="#161211" stroke-width="2"/>
+              <text x="90" y="42" text-anchor="middle" fill="#B91C1C" font-family="monospace" font-size="12" font-weight="900">SECRET ON!</text>
+              <text x="90" y="55" text-anchor="middle" fill="#161211" font-family="monospace" font-size="12" font-weight="700">WOK10</text>
+            </g>
+            <!-- Left half -->
+            <g id="cookieLeft" style="transition: transform 0.45s cubic-bezier(0.22,1,0.36,1); transform-origin: 90px 58px;">
+              <path d="M90 66 C66 86 30 74 34 44 C38 22 68 20 90 44 Z" fill="#F59E0B" stroke="#161211" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M46 46 Q62 38 78 52" fill="none" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <!-- Right half -->
+            <g id="cookieRight" style="transition: transform 0.45s cubic-bezier(0.22,1,0.36,1); transform-origin: 90px 58px;">
+              <path d="M90 66 C114 86 150 74 146 44 C142 22 112 20 90 44 Z" fill="#FBBF24" stroke="#161211" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M134 46 Q118 38 102 52" fill="none" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <!-- Crack zigzag -->
+            <path id="cookieCrack" d="M90 40 L84 50 L94 58 L88 68" stroke="#161211" stroke-width="2.5" fill="none" opacity="0"/>
+          </svg>
+          <span id="cookieLine" class="text-xs font-bold text-[#FDE68A] text-center leading-snug min-h-[2.2rem] flex items-center">
+            Crack it for a promo code &amp; secret dish!
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- MOOD / CRAVING VIBE PICKER -->
+    <section class="bg-[var(--card)] border-2 border-[#161211] rounded-2xl poster-shadow p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="ink-card text-xs font-mono font-black uppercase px-2 py-0.5 rounded">PICK YOUR MOOD</span>
+          <span id="moodComment" class="text-xs text-[var(--muted-foreground)] font-semibold">Showing the full late-night board.</span>
+        </div>
+        <span id="boardCount" class="text-xs font-mono font-black text-[var(--muted-foreground)]"></span>
+      </div>
+      <div id="moodBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+    </section>
+
+    <!-- MAIN CONTENT: ZINE DISH BOARD + HANGING KITCHEN PASS -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- LEFT 8 COLS -->
+      <div class="lg:col-span-8 min-w-0 space-y-5">
+        <!-- Tonight's Hero Spotlight (Editorial Poster Card) -->
+        <section id="heroSpotlight" class="zine-paper border-2 border-[#161211] rounded-2xl poster-shadow-red p-4 sm:p-5 relative overflow-hidden">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <div class="sm:col-span-5 flex items-center justify-center relative">
+              <div class="w-40 h-40 rounded-full gold-card border-2 border-[#161211] poster-shadow flex items-center justify-center relative">
+                <!-- Bold graphic hero noodle bowl -->
+                <svg viewBox="0 0 140 140" class="w-32 h-32">
+                  <line x1="88" y1="54" x2="128" y2="14" stroke="#B91C1C" stroke-width="5" stroke-linecap="round"/>
+                  <line x1="76" y1="54" x2="112" y2="8" stroke="#161211" stroke-width="5" stroke-linecap="round"/>
+                  <path d="M24 66 Q70 28 116 66 Z" fill="#FFF8EB" stroke="#161211" stroke-width="3"/>
+                  <path d="M36 58 Q56 44 70 58 T104 58" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M44 50 Q62 36 80 50" fill="none" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="52" cy="54" r="6" fill="#0F766E" stroke="#161211" stroke-width="2"/>
+                  <circle cx="90" cy="50" r="7" fill="#DC2626" stroke="#161211" stroke-width="2"/>
+                  <circle cx="70" cy="44" r="6" fill="#FDE68A" stroke="#161211" stroke-width="2"/>
+                  <path d="M18 66 L122 66 Q116 112 70 112 Q24 112 18 66 Z" fill="#B91C1C" stroke="#161211" stroke-width="3"/>
+                  <path d="M32 76 L108 76" stroke="#FDE68A" stroke-width="3" stroke-dasharray="6 5"/>
+                  <rect x="48" y="108" width="44" height="10" rx="3" fill="#161211"/>
+                </svg>
+                <span class="absolute -top-2 -left-3 ink-card text-xs font-mono font-black px-2 py-0.5 rounded-full -rotate-12 border border-[#FFF8EB]">SMOKY!</span>
+                <span class="absolute -bottom-1 -right-2 lacquer text-xs font-mono font-black px-2 py-0.5 rounded-full rotate-6 border-2 border-[#161211]">BESTSELLER</span>
+              </div>
+            </div>
+
+            <div class="sm:col-span-7 space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="lacquer text-xs font-mono font-black px-2 py-0.5 rounded border border-[#161211]">TONIGHT'S STAR</span>
+                <span class="text-xs font-mono font-black text-[#B91C1C]">#01 SIGNATURE</span>
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-black uppercase tracking-tight leading-none">Dragon Honey Crispy Chicken Box</h2>
+              <p class="text-xs sm:text-sm text-[#443832] font-medium leading-relaxed">
+                Double-fried shards glazed in blazing honey-garlic, showered with scallions &amp; sesame over smoky wok noodles. Built to vanish before the Netflix intro ends.
+              </p>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <span id="heroPrice" class="text-2xl font-black font-mono tabular-nums"></span>
+                <button id="addHeroBtn" type="button" class="lacquer poster-btn poster-shadow-sm border-2 border-[#161211] rounded-lg px-4 py-2 text-xs font-black uppercase tracking-wider cursor-pointer">
+                  + Grab the Star
+                </button>
+                <span class="text-xs font-mono font-bold text-[#0F766E]">98% reorder rate</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FLIP-CARD DISH BOARD -->
+        <section>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-black uppercase tracking-wider flex items-center gap-2">
+              <span class="inline-block w-3 h-3 rounded-sm bg-[#B91C1C] border border-[#161211]"></span>
+              The Street Board <span class="text-xs font-mono font-normal text-[var(--muted-foreground)]">(tap "Lore ↻" to flip!)</span>
+            </h3>
+          </div>
+          <div id="dishGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </section>
+      </div>
+
+      <!-- RIGHT 4 COLS: HANGING KITCHEN PASS -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-4">
+        <div class="bg-[var(--card)] border-2 border-[#161211] rounded-2xl poster-shadow overflow-hidden">
+          <!-- Metal ticket clip rail -->
+          <div class="ink-card px-4 py-3 flex items-center justify-between border-b-2 border-[#161211]">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>
+              <span class="font-mono text-xs font-black tracking-widest uppercase">KITCHEN PASS</span>
+            </div>
+            <span id="orderNo" class="font-mono text-xs font-bold text-[#FDE68A]">SLIP #088</span>
+          </div>
+
+          <!-- Hanging Paper Slip -->
+          <div class="p-3 bg-[#2B2523]">
+            <div class="zine-paper rounded-t-md p-4 space-y-3 border-2 border-[#161211] border-b-0 relative">
+              <!-- Clip dot -->
+              <div class="w-6 h-2.5 mx-auto -mt-5 rounded-b bg-[#A8A29E] border-2 border-[#161211]"></div>
+
+              <div class="text-center border-b-2 border-dashed border-[#161211]/30 pb-2.5">
+                <div id="passShopName" class="font-black text-base uppercase tracking-tight">NOODLE RIOT</div>
+                <div id="promoLine" class="text-xs font-mono font-bold text-[#0F766E] mt-0.5 hidden"></div>
+              </div>
+
+              <div id="cartItems" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+
+              <div class="border-t-2 border-dashed border-[#161211]/30 pt-2.5 font-mono text-xs space-y-1">
+                <div id="discountRow" class="hidden flex justify-between text-[#0F766E] font-bold">
+                  <span>PROMO WOK10 (-10%)</span>
+                  <span id="discountVal"></span>
+                </div>
+                <div class="flex justify-between items-baseline text-base font-black text-[#161211]">
+                  <span>TOTAL</span>
+                  <span id="cartTotal" class="tabular-nums"></span>
+                </div>
+              </div>
+
+              <button
+                id="ringBellBtn"
+                type="button"
+                class="w-full gold-card poster-btn poster-shadow-sm border-2 border-[#161211] rounded-lg py-2.5 text-xs font-black uppercase tracking-wider cursor-pointer disabled:opacity-40"
+              >
+                🔔 Ring Bell &amp; Copy Order
+              </button>
+              <button
+                id="clearCartBtn"
+                type="button"
+                class="w-full text-xs font-mono font-bold text-[#6B5E58] hover:text-[#B91C1C] cursor-pointer"
+              >
+                Clear ticket
+              </button>
+
+              <!-- Stamp overlay when bell rung -->
+              <div id="sentStamp" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center bg-[#FFF8EB]/65">
+                <div class="stamp-slam lacquer border-4 border-[#161211] px-4 py-2 rounded font-mono font-black text-xl tracking-widest uppercase poster-shadow">
+                  WOK FIRED!
+                </div>
+              </div>
+            </div>
+            <div class="zigzag-edge"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- JSON SWAP MODAL -->
+  <div id="jsonModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+    <div class="w-full max-w-lg zine-paper border-2 border-[#161211] rounded-2xl poster-shadow p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black uppercase">Swap In Your GPT Menu (JSON)</h3>
+        <button id="closeJsonBtn" type="button" class="text-xs font-mono font-black px-2 py-1 rounded border-2 border-[#161211] cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-[#443832]">
+        Copy this format into GPT, ask it to drop your real dishes in, then paste it back here to turn your menu into this interactive zine!
+      </p>
+      <textarea id="jsonArea" rows="10" class="w-full p-2.5 text-xs font-mono rounded-lg border-2 border-[#161211] bg-white text-[#161211]"></textarea>
+      <p id="jsonErr" class="hidden text-xs font-bold text-[#B91C1C]"></p>
+      <div class="flex items-center justify-between">
+        <button id="copyJsonBtn" type="button" class="text-xs font-black px-3 py-2 rounded-lg border-2 border-[#161211] cursor-pointer">Copy JSON</button>
+        <button id="loadJsonBtn" type="button" class="lacquer poster-btn poster-shadow-sm text-xs font-black uppercase px-4 py-2 rounded-lg border-2 border-[#161211] cursor-pointer">Load Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 ink-card border-2 border-[#F59E0B] px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider poster-shadow-sm"></div>
+
+  <script>
+    // ---------- OPTIONAL TINY WEB AUDIO SFX ----------
+    let sfxOn = true;
+    let audioCtx = null;
+    function getCtx() {
+      if (!sfxOn) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playTone(freq, dur = 0.09, type = 'triangle', vol = 0.08) {
+      const ctx = getCtx(); if (!ctx) return;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, ctx.currentTime);
+      g.gain.setValueAtTime(vol, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + dur);
+    }
+    function playSizzle() {
+      const ctx = getCtx(); if (!ctx) return;
+      const bufSize = ctx.sampleRate * 0.22;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 3400;
+      const g = ctx.createGain(); g.gain.value = 0.08;
+      src.connect(filter); filter.connect(g); g.connect(ctx.destination);
+      src.start();
+    }
+    function playBell() {
+      playTone(1568, 0.45, 'sine', 0.12);
+      setTimeout(() => playTone(2349, 0.38, 'sine', 0.06), 15);
+    }
+
+    // ---------- DATA ----------
+    const MOODS = [
+      { id: 'all', label: 'All Hits', icon: '⚡', line: 'Showing the full late-night board.' },
+      { id: 'crunch', label: 'Crunch Addict', icon: '💥', line: 'Loud bites only. Headphones off.' },
+      { id: 'fire', label: 'Burn My Mouth', icon: '🔥', line: 'Chef smiled nervously. You asked for it.' },
+      { id: 'comfort', label: 'Sofa Comfort', icon: '🛋', line: 'Warm bowls for sweatpants & reruns.' },
+      { id: 'veg', label: 'Green & Mean', icon: '🥬', line: 'Zero meat, full wok drama.' },
+      { id: 'squad', label: 'Feed the Squad', icon: '🎉', line: 'Big boxes. No sharing guilt.' },
+    ];
+
+    const ICON_SVGS = {
+      noodles: `<svg viewBox="0 0 64 64" class="w-12 h-12"><path d="M12 32 Q32 10 52 32 Z" fill="#FDE68A" stroke="#161211" stroke-width="2.5"/><path d="M18 28 Q26 20 32 28 T46 28" fill="none" stroke="#D97706" stroke-width="2.5"/><path d="M8 32 L56 32 Q52 54 32 54 Q12 54 8 32 Z" fill="#B91C1C" stroke="#161211" stroke-width="2.5"/><line x1="36" y1="26" x2="54" y2="8" stroke="#161211" stroke-width="3" stroke-linecap="round"/></svg>`,
+      dumpling: `<svg viewBox="0 0 64 64" class="w-12 h-12"><path d="M10 42 C10 18 54 18 54 42 Z" fill="#FFF8EB" stroke="#161211" stroke-width="2.5"/><path d="M22 28 L24 38 M32 24 L32 38 M42 28 L40 38" stroke="#D97706" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="42" width="44" height="6" rx="3" fill="#B91C1C" stroke="#161211" stroke-width="2"/></svg>`,
+      box: `<svg viewBox="0 0 64 64" class="w-12 h-12"><path d="M16 24 L48 24 L43 54 L21 54 Z" fill="#FFF8EB" stroke="#161211" stroke-width="2.5"/><path d="M16 24 L10 16 L26 16 L32 24 L38 16 L54 16 L48 24" fill="#F59E0B" stroke="#161211" stroke-width="2.5" stroke-linejoin="round"/><rect x="20" y="34" width="24" height="10" fill="#B91C1C"/></svg>`,
+      chili: `<svg viewBox="0 0 64 64" class="w-12 h-12"><path d="M44 16 C42 36 30 50 14 48 C24 38 28 28 32 16 Z" fill="#DC2626" stroke="#161211" stroke-width="2.5" stroke-linejoin="round"/><path d="M38 16 Q42 8 48 12" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/></svg>`,
+      rice: `<svg viewBox="0 0 64 64" class="w-12 h-12"><path d="M14 34 Q32 14 50 34 Z" fill="#FFF8EB" stroke="#161211" stroke-width="2.5"/><circle cx="24" cy="28" r="2.5" fill="#F59E0B"/><circle cx="34" cy="24" r="2.5" fill="#0F766E"/><circle cx="40" cy="30" r="2.5" fill="#DC2626"/><path d="M12 34 L52 34 Q48 54 32 54 Q16 54 12 34 Z" fill="#0F766E" stroke="#161211" stroke-width="2.5"/></svg>`,
+      fries: `<svg viewBox="0 0 64 64" class="w-12 h-12"><rect x="18" y="14" width="7" height="24" rx="2" fill="#F59E0B" stroke="#161211" stroke-width="2"/><rect x="28" y="10" width="7" height="28" rx="2" fill="#FBBF24" stroke="#161211" stroke-width="2"/><rect x="38" y="16" width="7" height="22" rx="2" fill="#F59E0B" stroke="#161211" stroke-width="2"/><path d="M14 32 L50 32 L45 54 L19 54 Z" fill="#B91C1C" stroke="#161211" stroke-width="2.5"/></svg>`,
+    };
+
+    const HERO_DISH = { id: 'hero', code: '#01', name: 'Dragon Honey Crispy Chicken Box', price: 10.90 };
+
+    const DEFAULT_DISHES = [
+      { id: 'd2', code: '#02', name: 'Chilli Garlic Smash Noodles', price: 8.20, icon: 'noodles', desc: 'High-flame chewy noodles, charred peppers & garlic crunch.', moods: ['fire', 'comfort', 'veg'], heat: 2, lore: 'Tossed at full jet-burner heat for 90 seconds so the edges get properly smoky.', hack: 'Pour extra house chili oil halfway through.', stats: { crunch: 35, heat: 80, umami: 90 } },
+      { id: 'd3', code: '#03', name: 'Crisp-Skirt Chicken Momos', price: 5.80, icon: 'dumpling', desc: 'Steamed juicy, seared lacy on the bottom, fiery red dip.', moods: ['crunch', 'comfort', 'fire'], heat: 2, lore: 'Folded fresh each afternoon so the wrapper stays paper-thin and snappy.', hack: 'Dunk once in chutney, twice in soy-garlic.', stats: { crunch: 78, heat: 65, umami: 85 } },
+      { id: 'd4', code: '#04', name: 'Salt & Pepper Chaos Chips', price: 4.90, icon: 'fries', desc: 'Crispy fries buried in green chilli, shallots & five-spice.', moods: ['crunch', 'veg', 'fire'], heat: 1, lore: 'The most stolen item off a friend’s tray in takeaway history.', hack: 'Order with a tub of curry sauce for dipping.', stats: { crunch: 95, heat: 55, umami: 72 } },
+      { id: 'd5', code: '#05', name: 'Golden Wok Egg Fried Rice', price: 6.40, icon: 'rice', desc: 'Bouncy dry grains kissed with egg, white pepper & scallions.', moods: ['comfort', 'veg'], heat: 0, lore: 'Day-old rice is the secret — zero mush, maximum golden gloss.', hack: 'Top with crispy chili oil to wake it up.', stats: { crunch: 25, heat: 10, umami: 82 } },
+      { id: 'd6', code: '#06', name: 'Volcano Chilli Paneer', price: 8.60, icon: 'chili', desc: 'Seared paneer tossed in glossy red Schezwan & bell peppers.', moods: ['fire', 'veg', 'crunch'], heat: 3, lore: 'Sticky, loud, and unapologetically messy — grab extra napkins.', hack: 'Pair with plain fried rice to tame the burn.', stats: { crunch: 68, heat: 95, umami: 88 } },
+      { id: 'd7', code: '#07', name: 'Midnight Share Crate (2–3)', price: 21.50, icon: 'box', desc: 'Wings, spring rolls, chaos chips, noodles, rice & 2 dips.', moods: ['squad', 'crunch', 'comfort'], heat: 1, lore: 'Built specifically for Friday nights when nobody wants to argue.', hack: 'Ask for half fiery, half garlic butter.', stats: { crunch: 88, heat: 45, umami: 90 } },
+    ];
+
+    const SECRET_DISH = {
+      id: 'secret',
+      code: '★99',
+      name: 'OFF-MENU: Midnight Garlic Trap Noodles',
+      price: 8.90,
+      icon: 'noodles',
+      desc: 'Butter-charred udon drowned in double fried garlic, sesame & secret house oil.',
+      moods: ['all', 'comfort', 'fire', 'veg'],
+      heat: 2,
+      secret: true,
+      lore: 'Only people who crack the fortune cookie or toss the wok 5× see this.',
+      hack: 'Whisper "WOK10" at the counter for extra crunch.',
+      stats: { crunch: 55, heat: 60, umami: 100 },
+    };
+
+    let dishes = JSON.parse(JSON.stringify(DEFAULT_DISHES));
+    let activeMood = 'all';
+    let flippedIds = new Set();
+    let cart = [];
+    let currency = '£';
+    let heatVal = 25;
+    let tossCount = 0;
+    let cookieClicks = 0;
+    let secretUnlocked = false;
+    let promoActive = false;
+
+    const fmt = n => currency === '₹' ? '₹' + Math.round(Number(n)) : currency + Number(n).toFixed(2);
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    function unlockSecret(reason) {
+      if (secretUnlocked) return;
+      secretUnlocked = true;
+      promoActive = true;
+      dishes.unshift(SECRET_DISH);
+      playBell();
+      toast(`🎉 ${reason} Secret dish #99 unlocked!`);
+      renderDishes();
+      renderCart();
+    }
+
+    // ---------- HEAT DIAL ----------
+    document.getElementById('heatSlider').oninput = e => {
+      heatVal = Number(e.target.value);
+      const panel = document.getElementById('heatPanel');
+      const title = document.getElementById('heatTitle');
+      const desc = document.getElementById('heatDesc');
+      const emoji = document.getElementById('heatEmoji');
+      const chefLine = document.getElementById('chefLine');
+
+      if (heatVal < 34) {
+        emoji.textContent = '😌';
+        title.textContent = 'Mild & Cozy';
+        desc.textContent = 'Pure crunch, zero tears. Grandma approved.';
+        chefLine.textContent = 'High-flame street takeaway. Tap around — crank the heat dial, flip any slip for lore & crack your cookie.';
+        panel.classList.remove('dragon-glow');
+      } else if (heatVal < 72) {
+        emoji.textContent = '😏';
+        title.textContent = 'Tingly & Bold';
+        desc.textContent = 'Peppercorn buzz kicking in. Now we’re talking.';
+        chefLine.textContent = 'Okay, you like flavour. Try flipping #03 or tossing the wok 5 times for a secret drop.';
+        panel.classList.remove('dragon-glow');
+      } else {
+        emoji.textContent = '🐉';
+        title.textContent = 'DRAGON BREATH!';
+        desc.textContent = 'Maximum flame. Highlighting all fiery picks below.';
+        chefLine.textContent = 'WARNING: Dragon Mode active. Keep a cold lychee soda within arm’s reach.';
+        panel.classList.add('dragon-glow');
+      }
+      renderDishes();
+    };
+
+    // ---------- WOK TOSS GAME ----------
+    document.getElementById('wokTossBtn').onclick = () => {
+      tossCount += 1;
+      playSizzle();
+      const pan = document.getElementById('wokPan');
+      pan.classList.remove('pan-tossing');
+      void pan.offsetWidth;
+      pan.classList.add('pan-tossing');
+
+      document.querySelectorAll('.wok-bit').forEach(el => {
+        el.classList.remove('food-jumping');
+        void el.offsetWidth;
+        el.classList.add('food-jumping');
+      });
+
+      document.getElementById('tossBadge').textContent = `${Math.min(tossCount, 5)} / 5 tosses`;
+      const hints = ['Nice flip!', 'Sizzling!', 'Higher!', 'Smoky magic!', 'WOK MASTER!!'];
+      document.getElementById('tossHint').textContent = hints[Math.min(tossCount - 1, 4)];
+      if (tossCount === 5) unlockSecret('Wok Master!');
+    };
+
+    // ---------- FORTUNE COOKIE ----------
+    const FORTUNES = [
+      'A crispy spring roll awaits your near future.',
+      'Never trust a quiet wok.',
+      'Code WOK10 unlocks 10% off + Secret Dish #99!',
+    ];
+    document.getElementById('cookieBtn').onclick = () => {
+      if (cookieClicks >= 3) {
+        toast('Promo WOK10 is already active!');
+        return;
+      }
+      cookieClicks += 1;
+      playTone(320 + cookieClicks * 130, 0.08, 'square', 0.06);
+      const svg = document.getElementById('cookieSvg');
+      svg.classList.remove('cookie-shake');
+      void svg.offsetWidth;
+      svg.classList.add('cookie-shake');
+
+      document.getElementById('cookieCrack').setAttribute('opacity', String(cookieClicks * 0.34));
+      document.getElementById('cookieStatus').textContent = cookieClicks < 3 ? `${3 - cookieClicks} more tap${3 - cookieClicks === 1 ? '' : 's'}!` : 'CRACKED!';
+      document.getElementById('cookieLine').textContent = FORTUNES[cookieClicks - 1];
+
+      if (cookieClicks === 3) {
+        document.getElementById('cookieLeft').style.transform = 'translateX(-18px) rotate(-18deg)';
+        document.getElementById('cookieRight').style.transform = 'translateX(18px) rotate(18deg)';
+        const slip = document.getElementById('fortuneSlip');
+        slip.style.opacity = '1';
+        slip.style.transform = 'translateY(-6px)';
+        unlockSecret('Fortune cracked!');
+      }
+    };
+
+    // ---------- MOODS ----------
+    function renderMoods() {
+      const bar = document.getElementById('moodBar');
+      bar.innerHTML = MOODS.map(m => {
+        const active = activeMood === m.id;
+        return `<button data-mood="${m.id}" type="button" class="whitespace-nowrap px-3.5 py-2 rounded-full border-2 border-[#161211] text-xs font-black uppercase tracking-wide transition cursor-pointer ${
+          active ? 'lacquer poster-shadow-sm' : 'zine-paper hover:bg-[#FDE68A]'
+        }">${m.icon} ${m.label}</button>`;
+      }).join('');
+      bar.querySelectorAll('button').forEach(b => b.onclick = () => {
+        activeMood = b.dataset.mood;
+        playTone(520, 0.05, 'triangle', 0.05);
+        document.getElementById('moodComment').textContent = MOODS.find(m => m.id === activeMood).line;
+        renderMoods();
+        renderDishes();
+      });
+    }
+
+    // ---------- DISH FLIP CARDS ----------
+    function renderDishes() {
+      const grid = document.getElementById('dishGrid');
+      const visible = dishes.filter(d => activeMood === 'all' || d.moods.includes(activeMood));
+      document.getElementById('boardCount').textContent = `${visible.length} plates`;
+      document.getElementById('heroPrice').textContent = fmt(HERO_DISH.price);
+
+      grid.innerHTML = visible.map(d => {
+        const flipped = flippedIds.has(d.id);
+        const fieryGlow = heatVal >= 72 && d.heat >= 2;
+        const cardTone = d.secret ? 'gold-card' : 'bg-[var(--card)]';
+        return `
+          <div class="flip-scene h-64">
+            <div class="flip-card h-full ${flipped ? 'is-flipped' : ''}">
+              <!-- FRONT -->
+              <article class="flip-face h-full ${cardTone} border-2 border-[#161211] rounded-2xl ${fieryGlow ? 'dragon-glow' : 'poster-shadow'} p-4 flex flex-col justify-between">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-mono text-xs font-black px-1.5 py-0.5 rounded border border-[#161211] ${d.secret ? 'ink-card' : 'zine-paper'}">${d.code}</span>
+                      ${d.heat >= 2 ? `<span class="text-xs font-black px-1.5 py-0.5 rounded lacquer border border-[#161211]">${'🌶'.repeat(d.heat)}</span>` : ''}
+                      ${d.secret ? `<span class="text-xs font-mono font-black">UNLOCKED</span>` : ''}
+                    </div>
+                    <h4 class="text-base font-black leading-tight pt-1">${d.name}</h4>
+                  </div>
+                  <div class="shrink-0 w-14 h-14 rounded-xl zine-paper border-2 border-[#161211] flex items-center justify-center">
+                    ${ICON_SVGS[d.icon] || ICON_SVGS.box}
+                  </div>
+                </div>
+
+                <p class="text-xs ${d.secret ? 'text-[#2B1F09] font-semibold' : 'text-[var(--muted-foreground)]'} leading-relaxed line-clamp-2">${d.desc}</p>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t-2 border-dashed ${d.secret ? 'border-[#161211]/40' : 'border-[var(--border)]'}">
+                  <span class="font-mono text-lg font-black tabular-nums">${fmt(d.price)}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button data-flip="${d.id}" type="button" class="zine-paper poster-btn border-2 border-[#161211] rounded-lg px-2.5 py-1.5 text-xs font-black uppercase cursor-pointer">Lore ↻</button>
+                    <button data-add="${d.id}" type="button" class="lacquer poster-btn border-2 border-[#161211] rounded-lg px-3 py-1.5 text-xs font-black uppercase cursor-pointer">+ Add</button>
+                  </div>
+                </div>
+              </article>
+
+              <!-- BACK (Chef's Lore & Flavor Bars) -->
+              <article class="flip-face flip-back h-full ink-card border-2 border-[#161211] rounded-2xl poster-shadow p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-mono font-black text-[#F59E0B] uppercase">CHEF'S NOTE · ${d.code}</span>
+                  <button data-flip="${d.id}" type="button" class="zine-paper border border-[#161211] rounded px-2 py-0.5 text-xs font-black cursor-pointer">Back ↻</button>
+                </div>
+
+                <p class="text-xs leading-relaxed text-[#FFF8EB]/95 italic">"${d.lore}"</p>
+
+                <div class="space-y-1.5 text-xs font-mono">
+                  ${['crunch', 'heat', 'umami'].map(k => `
+                    <div class="flex items-center gap-2">
+                      <span class="w-14 uppercase text-[#FDE68A]">${k}</span>
+                      <div class="flex-1 h-2 bg-[#FFF8EB]/20 rounded-full overflow-hidden">
+                        <div class="h-full ${k === 'heat' ? 'bg-[#DC2626]' : k === 'umami' ? 'bg-[#0F766E]' : 'bg-[#F59E0B]'}" style="width:${(d.stats && d.stats[k]) || 70}%"></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="text-xs font-bold text-[#FDE68A] border-t border-[#FFF8EB]/20 pt-2">
+                  Pro hack: ${d.hack}
+                </div>
+              </article>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-flip]').forEach(btn => btn.onclick = () => {
+        const id = btn.dataset.flip;
+        if (flippedIds.has(id)) flippedIds.delete(id); else flippedIds.add(id);
+        playTone(460, 0.05, 'triangle', 0.05);
+        renderDishes();
+      });
+
+      grid.querySelectorAll('[data-add]').forEach(btn => btn.onclick = () => {
+        const d = dishes.find(x => x.id === btn.dataset.add);
+        if (d) addItem(d);
+      });
+    }
+
+    // ---------- CART / PASS ----------
+    function addItem(d) {
+      const found = cart.find(i => i.id === d.id);
+      if (found) found.qty += 1;
+      else cart.push({ id: d.id, name: d.name, price: d.price, qty: 1 });
+      playTone(680, 0.07, 'sine', 0.07);
+      renderCart();
+      toast(`Added ${d.name}`);
+    }
+
+    document.getElementById('addHeroBtn').onclick = () => addItem(HERO_DISH);
+
+    function renderCart() {
+      const el = document.getElementById('cartItems');
+      const shop = document.getElementById('shopName').textContent.trim();
+      document.getElementById('passShopName').textContent = shop || 'NOODLE RIOT';
+
+      const promoLine = document.getElementById('promoLine');
+      if (promoActive) {
+        promoLine.textContent = '★ WOK10 applied — 10% OFF!';
+        promoLine.classList.remove('hidden');
+      } else promoLine.classList.add('hidden');
+
+      if (!cart.length) {
+        el.innerHTML = `<div class="py-6 text-center text-xs font-mono text-[#6B5E58]">Rail is empty.<br/>Grab a box or crack the cookie!</div>`;
+      } else {
+        el.innerHTML = cart.map(item => `
+          <div class="flex items-start justify-between gap-2 pb-2 border-b border-dashed border-[#161211]/25">
+            <div class="min-w-0">
+              <div class="text-xs font-black leading-snug"><span class="font-mono text-[#B91C1C]">${item.qty}×</span> ${item.name}</div>
+              <div class="mt-1 flex gap-1">
+                <button data-cdec="${item.id}" type="button" class="w-5 h-5 border border-[#161211] rounded text-xs font-black flex items-center justify-center cursor-pointer">−</button>
+                <button data-cinc="${item.id}" type="button" class="w-5 h-5 border border-[#161211] rounded text-xs font-black flex items-center justify-center cursor-pointer">+</button>
+              </div>
+            </div>
+            <span class="font-mono text-xs font-black tabular-nums shrink-0">${fmt(item.price * item.qty)}</span>
+          </div>
+        `).join('');
+        el.querySelectorAll('[data-cinc]').forEach(b => b.onclick = () => {
+          const it = cart.find(x => x.id === b.dataset.cinc); if (it) it.qty += 1; renderCart();
+        });
+        el.querySelectorAll('[data-cdec]').forEach(b => b.onclick = () => {
+          const i = cart.findIndex(x => x.id === b.dataset.cdec);
+          if (i !== -1) { cart[i].qty -= 1; if (cart[i].qty <= 0) cart.splice(i, 1); }
+          renderCart();
+        });
+      }
+
+      const subtotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
+      const disc = promoActive ? subtotal * 0.1 : 0;
+      const total = subtotal - disc;
+      document.getElementById('discountRow').classList.toggle('hidden', !promoActive || subtotal === 0);
+      document.getElementById('discountVal').textContent = '-' + fmt(disc);
+      document.getElementById('cartTotal').textContent = fmt(total);
+      document.getElementById('ringBellBtn').disabled = cart.length === 0;
+    }
+
+    document.getElementById('clearCartBtn').onclick = () => { cart = []; renderCart(); };
+
+    document.getElementById('ringBellBtn').onclick = () => {
+      if (!cart.length) return;
+      playBell();
+      const stamp = document.getElementById('sentStamp');
+      stamp.classList.remove('hidden');
+      setTimeout(() => stamp.classList.add('hidden'), 1300);
+
+      const shop = document.getElementById('shopName').textContent.trim();
+      const sub = cart.reduce((s, i) => s + i.qty * i.price, 0);
+      const total = promoActive ? sub * 0.9 : sub;
+      const msg = [
+        `*${shop} ORDER*`,
+        ...cart.map(i => `${i.qty}× ${i.name} — ${fmt(i.price * i.qty)}`),
+        promoActive ? 'Promo: WOK10 (-10%)' : null,
+        `*Total: ${fmt(total)}*`,
+      ].filter(Boolean).join('\n');
+      navigator.clipboard?.writeText(msg).then(() => toast('DING! Order copied for WhatsApp'));
+    };
+
+    // ---------- CONTROLS ----------
+    document.getElementById('sfxBtn').onclick = () => {
+      sfxOn = !sfxOn;
+      document.getElementById('sfxBtn').textContent = sfxOn ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+    };
+    document.getElementById('currencySelect').onchange = e => {
+      currency = e.target.value; renderDishes(); renderCart();
+    };
+    document.getElementById('shopName').oninput = () => renderCart();
+
+    // JSON Swap
+    document.getElementById('jsonSwapBtn').onclick = () => {
+      document.getElementById('jsonArea').value = JSON.stringify(dishes, null, 2);
+      document.getElementById('jsonErr').classList.add('hidden');
+      document.getElementById('jsonModal').classList.remove('hidden');
+    };
+    document.getElementById('closeJsonBtn').onclick = () => document.getElementById('jsonModal').classList.add('hidden');
+    document.getElementById('copyJsonBtn').onclick = () => {
+      navigator.clipboard?.writeText(document.getElementById('jsonArea').value).then(() => toast('JSON copied!'));
+    };
+    document.getElementById('loadJsonBtn').onclick = () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('jsonArea').value);
+        if (!Array.isArray(parsed)) throw new Error('Must be a JSON array.');
+        dishes = parsed.map((d, i) => ({
+          id: d.id || `x${i}`,
+          code: d.code || `#${String(i + 2).padStart(2, '0')}`,
+          name: String(d.name || 'Untitled'),
+          price: Number(d.price) || 0,
+          icon: ICON_SVGS[d.icon] ? d.icon : 'box',
+          desc: String(d.desc || ''),
+          moods: Array.isArray(d.moods) ? d.moods : ['all'],
+          heat: Number(d.heat) || 0,
+          secret: Boolean(d.secret),
+          lore: String(d.lore || 'Straight off the blazing wok.'),
+          hack: String(d.hack || 'Eat it piping hot!'),
+          stats: d.stats || { crunch: 70, heat: 50, umami: 80 },
+        }));
+        document.getElementById('jsonModal').classList.add('hidden');
+        renderDishes();
+        toast(`Loaded ${dishes.length} dishes!`);
+      } catch (err) {
+        const e = document.getElementById('jsonErr');
+        e.textContent = err.message;
+        e.classList.remove('hidden');
+      }
+    };
+
+    // ---------- KUNG-FU MARKET INTRO CONTROLLER ----------
+    const introOverlay = document.getElementById('introOverlay');
+    const chefWrapper = document.getElementById('chefWrapper');
+    const comicCallout = document.getElementById('comicCallout');
+    const comicText = document.getElementById('comicText');
+    const KUNG_FU_POSES = [
+      { cls: 'pose-crane', text: 'HI-YAH!' },
+      { cls: 'pose-jab', text: 'CHOP-CHOP!' },
+      { cls: 'pose-kick', text: 'WOK-FU!' },
+    ];
+    let poseIdx = 0;
+    let poseTimer = null;
+
+    function cyclePose() {
+      const p = KUNG_FU_POSES[poseIdx % KUNG_FU_POSES.length];
+      chefWrapper.classList.remove('pose-crane', 'pose-jab', 'pose-kick', 'pose-spin');
+      chefWrapper.classList.add(p.cls);
+      comicText.textContent = p.text;
+      comicCallout.classList.remove('comic-pop');
+      void comicCallout.offsetWidth;
+      comicCallout.classList.add('comic-pop');
+      poseIdx += 1;
+    }
+
+    function startIntro() {
+      introOverlay.classList.remove('is-closed');
+      clearInterval(poseTimer);
+      poseIdx = 0;
+      cyclePose();
+      poseTimer = setInterval(cyclePose, 1150);
+    }
+
+    function closeIntro() {
+      clearInterval(poseTimer);
+      playBell();
+      introOverlay.classList.add('is-closed');
+    }
+
+    chefWrapper.onclick = () => {
+      playSizzle();
+      chefWrapper.classList.remove('pose-crane', 'pose-jab', 'pose-kick', 'pose-spin');
+      void chefWrapper.offsetWidth;
+      chefWrapper.classList.add('pose-spin');
+      comicText.textContent = 'SUPER WOK!';
+      comicCallout.classList.remove('comic-pop');
+      void comicCallout.offsetWidth;
+      comicCallout.classList.add('comic-pop');
+    };
+
+    document.getElementById('enterMenuBtn').onclick = closeIntro;
+    document.getElementById('skipIntroBtn').onclick = closeIntro;
+    document.getElementById('replayIntroBtn').onclick = () => {
+      playSizzle();
+      startIntro();
+    };
+    window.addEventListener('keydown', e => {
+      if (!introOverlay.classList.contains('is-closed') && (e.key === 'Escape' || e.key === 'Enter')) {
+        closeIntro();
+      }
+    });
+
+    // Init
+    startIntro();
+    renderMoods();
+    renderDishes();
+    renderCart();
+  </script>
+</body>
+</html>
